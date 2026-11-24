@@ -3,6 +3,7 @@ import 'package:congelados_esmeralda_movil/models/producto.dart';
 import 'package:congelados_esmeralda_movil/screens/catalogo_screen.dart';
 import 'package:congelados_esmeralda_movil/screens/detalle_producto_screen.dart';
 import 'package:congelados_esmeralda_movil/widgets/producto_card.dart';
+import 'package:congelados_esmeralda_movil/widgets/banner_promocion.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -171,9 +172,14 @@ class _HomeScreenState extends State<HomeScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
         children: [
-          _buscador(),
+          const BuscadorFiltro(),
           const SizedBox(height: 14),
-          _chipsCategorias(),
+          CategoriaChips(
+            categorias: categorias,
+            seleccionada: categoriaSeleccionada,
+            onSeleccionar: (cat) =>
+                setState(() => categoriaSeleccionada = cat),
+          ),
           const SizedBox(height: 14),
           const SizedBox(height: 16),
           const SizedBox(height: 12),
