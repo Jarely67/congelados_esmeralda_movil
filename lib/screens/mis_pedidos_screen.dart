@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:congelados_esmeralda_movil/screens/carrito_screen.dart';
 import 'package:congelados_esmeralda_movil/models/pedido.dart';
-import 'package:congelados_esmeralda_movil/screens/catalogo_screen.dart';
-import 'package:congelados_esmeralda_movil/screens/home_screen.dart';
 import 'package:congelados_esmeralda_movil/services/pedido_service.dart';
 import 'package:congelados_esmeralda_movil/widgets/pedido_card.dart';
 
@@ -18,16 +16,17 @@ class _MisPedidosScreenState extends State<MisPedidosScreen> {
   late Future<List<Pedido>> _futuro = PedidoService.obtenerMisPedidos();
 
   Future<void> _recargar() async {
-    setState(() => _futuro = PedidoService.obtenerMisPedidos());
-    await _futuro;
+    final futuro = PedidoService.obtenerMisPedidos();
+    setState(() => _futuro = futuro);
+    try {
+      await futuro;
+    } catch (_) {}
   }
 
-  void _verSeguimiento(Pedido pedido) {
-    // TODO: abrir SeguimientoPedidoScreen cuando esté lista.
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-          content: Text('Seguimiento del pedido #${pedido.folio} (próximamente)')),
-    );
+  Future<void> _verSeguimiento(Pedido pedido) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => SeguimientoPedidoScreen(pedido: pedido)));
+    if (mounted) await _recargar();
   }
 
   PreferredSizeWidget _barraSuperior() {
@@ -185,8 +184,11 @@ class _MisPedidosScreenState extends State<MisPedidosScreen> {
               ),
             );
           } else if (snapshot.hasError) {
-            contenido = _mensaje(Icons.cloud_off, 'No pudimos cargar tus pedidos',
-                'Desliza hacia abajo para intentar de nuevo');
+            contenido = _mensaje(
+                Icons.cloud_off,
+                'No pudimos cargar tus pedidos',
+                '${snapshot.error.toString().replaceFirst('Exception: ', '')}\n'
+                    'Desliza hacia abajo para intentar de nuevo');
           } else if (lista.isEmpty) {
             contenido = verActivos
                 ? _mensaje(Icons.receipt_long, 'No tienes pedidos activos',
@@ -201,6 +203,7 @@ class _MisPedidosScreenState extends State<MisPedidosScreen> {
                     padding: const EdgeInsets.only(bottom: 12),
                     child: PedidoCard(
                       pedido: p,
+                      onTap: () => _verSeguimiento(p),
                       onVerSeguimiento: () => _verSeguimiento(p),
                     ),
                   ),
@@ -232,7 +235,7 @@ class _MisPedidosScreenState extends State<MisPedidosScreen> {
           );
         },
       ),
-      bottomNavigationBar: _barraInferior(),
+      bottomNavigationBar: const BarraNavegacion(indiceActual: 2),
     );
   }
 }

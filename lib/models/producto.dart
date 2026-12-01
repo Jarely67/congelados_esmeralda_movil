@@ -1,87 +1,106 @@
 import 'package:flutter/material.dart';
 
 class Producto {
-  final String marca;
+  final int id;
   final String nombre;
-  final String detalle;
-  final String precio;
-  final String? anterior;
-  final String rating;
-  final String? etiqueta;
   final String categoria;
-  final IconData icono;
-  final String? imagenUrl;
+  final double precio;
+  final int stock;
+  final int stockMinimo;
+
+  final String? imagen;
+
+  final String marca;
+  final String detalle;
+  final double? precioAnterior;
+  final String? etiqueta;
 
   const Producto({
-    required this.marca,
+    required this.id,
     required this.nombre,
-    required this.detalle,
-    required this.precio,
-    this.anterior,
-    required this.rating,
-    this.etiqueta,
     required this.categoria,
-    required this.icono,
-    this.imagenUrl,
+    required this.precio,
+    this.stock = 0,
+    this.stockMinimo = 0,
+    this.imagen,
+    this.marca = '',
+    this.detalle = '',
+    this.precioAnterior,
+    this.etiqueta,
   });
+
+  factory Producto.fromJson(Map<String, dynamic> json) {
+    return Producto(
+      id: _aEntero(json['id']),
+      nombre: (json['nombre'] ?? '').toString(),
+      categoria: (json['categoria'] ?? '').toString(),
+      precio: _aDouble(json['precio']),
+      stock: _aEntero(json['stock']),
+      stockMinimo: _aEntero(json['stock_minimo']),
+      imagen: json['imagen']?.toString(),
+      marca: (json['marca'] ?? '').toString(),
+      detalle: (json['detalle'] ?? '').toString(),
+      precioAnterior: json['precio_anterior'] == null
+          ? null
+          : _aDouble(json['precio_anterior']),
+      etiqueta: json['etiqueta']?.toString(),
+    );
+  }
+
+  bool get agotado => stock <= 0;
+  bool get pocoStock => !agotado && stock <= stockMinimo;
+
+  String get precioTexto =>
+      precio > 0 ? formatearPrecio(precio) : 'Sin precio';
+  String? get precioAnteriorTexto =>
+      precioAnterior == null ? null : formatearPrecio(precioAnterior!);
+
+  String get categoriaTexto => nombreCategoria(categoria);
+
+  IconData get icono {
+    switch (categoria) {
+      case 'Carnes':
+        return Icons.restaurant;
+      case 'Pollo':
+        return Icons.egg_alt_outlined;
+      case 'Papas':
+        return Icons.fastfood_outlined;
+      case 'Botanas':
+        return Icons.local_pizza_outlined;
+      case 'Lacteos':
+        return Icons.icecream_outlined;
+      case 'Frutas':
+        return Icons.eco_outlined;
+      default:
+        return Icons.ac_unit;
+    }
+  }
+
+  static double _aDouble(dynamic v) {
+    if (v is num) return v.toDouble();
+    return double.tryParse(v?.toString() ?? '') ?? 0;
+  }
+
+  static int _aEntero(dynamic v) {
+    if (v is num) return v.toInt();
+    return int.tryParse(v?.toString() ?? '') ?? 0;
+  }
 }
 
-const List<Producto> productos = [
-  Producto(
-    marca: 'ANGUS BLACK',
-    nombre: 'Tomahawk IQF',
-    detalle: 'Aprox. 1.2 kg',
-    precio: '\$29.740',
-    rating: '4.9',
-    etiqueta: '-15%',
-    categoria: 'Vacuno',
-    icono: Icons.restaurant,
-  ),
-  Producto(
-    marca: 'DRY AGED 45D',
-    nombre: 'Bife de Chorizo',
-    detalle: 'Porción 500 g',
-    precio: '\$14.990',
-    rating: '4.9',
-    categoria: 'Vacuno',
-    icono: Icons.restaurant,
-  ),
-  Producto(
-    marca: 'PATAGONIA IQF',
-    nombre: 'Salmón Austral',
-    detalle: 'Filete 600 g',
-    precio: '\$16.800',
-    rating: '4.9',
-    categoria: 'Mariscos',
-    icono: Icons.set_meal,
-  ),
-  Producto(
-    marca: 'WAGYU A5 GRADE',
-    nombre: 'Burgers Wagyu',
-    detalle: '4 uds x 180 g',
-    precio: '\$18.990',
-    rating: '4.9',
-    etiqueta: 'TOP SELLER',
-    categoria: 'Vacuno',
-    icono: Icons.lunch_dining,
-  ),
-  Producto(
-    marca: 'CALIBRE 16/20',
-    nombre: 'Camarones Jumbo',
-    detalle: 'Bolsa IQF 1.0 kg',
-    precio: '\$20.900',
-    anterior: '\$23.500',
-    rating: '4.8',
-    categoria: 'Mariscos',
-    icono: Icons.set_meal,
-  ),
-  Producto(
-    marca: 'DUROC PORK',
-    nombre: 'Costillar Ahumado',
-    detalle: 'Pieza 1.5 kg',
-    precio: '\$17.490',
-    rating: '4.9',
-    categoria: 'Pork & Cerdo',
-    icono: Icons.restaurant,
-  ),
-];
+String nombreCategoria(String valor) {
+  const conAcento = {'Lacteos': 'Lácteos'};
+  return conAcento[valor] ?? valor;
+}
+
+String formatearPrecio(num valor) {
+  final centavos = (valor * 100).round();
+  final signo = centavos < 0 ? '-' : '';
+  final entero = (centavos.abs() ~/ 100).toString();
+  final decimales = (centavos.abs() % 100).toString().padLeft(2, '0');
+  final buf = StringBuffer();
+  for (var i = 0; i < entero.length; i++) {
+    if (i > 0 && (entero.length - i) % 3 == 0) buf.write(',');
+    buf.write(entero[i]);
+  }
+  return '$signo\$$buf.$decimales';
+}
