@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:congelados_esmeralda_movil/models/producto.dart';
+import 'package:congelados_esmeralda_movil/services/carrito_service.dart';
 
 class DetalleProductoScreen extends StatefulWidget {
   final Producto producto;
@@ -16,39 +17,33 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
 
   Producto get p => widget.producto;
 
-  /// "$29.740" -> 29740
-  int _aEntero(String precio) =>
-      int.tryParse(precio.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
-
-  /// 29740 -> "$29.740"
-  String _formato(int valor) {
-    final s = valor.toString();
-    final buf = StringBuffer();
-    for (var i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
-      buf.write(s[i]);
-    }
-    return '\$$buf';
+  int get _maximo {
+    final disponible = p.stock - CarritoService.instancia.cantidadDe(p.id);
+    return disponible < _maxPorPedido ? disponible : _maxPorPedido;
   }
 
   void _cambiarCantidad(int nueva) {
-    setState(() => cantidad = nueva.clamp(1, _maxPorPedido));
+    if (_maximo < 1) return;
+    setState(() => cantidad = nueva.clamp(1, _maximo));
   }
 
   void _agregar() {
+    final enCarrito =
+        CarritoService.instancia.agregar(p, cantidad: cantidad);
     final messenger = ScaffoldMessenger.of(context);
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text('$cantidad × ${p.nombre} agregado al carrito'),
+        content: Text(
+            '$cantidad × ${p.nombre} agregado al carrito (llevas $enCarrito)'),
         duration: const Duration(seconds: 2),
       ));
-    Navigator.of(context).pop();
+    if (agregados > 0) Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final total = _aEntero(p.precio) * cantidad;
+    final total = p.precio * cantidad;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FB),
@@ -118,13 +113,13 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(p.precio,
+                  Text(p.precioTexto,
                       style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF4B0082))),
-                  if (p.anterior != null)
-                    Text(p.anterior!,
+                  if (p.precioAnteriorTexto != null)
+                    Text(p.precioAnteriorTexto!,
                         style: const TextStyle(
                             fontSize: 12,
                             decoration: TextDecoration.lineThrough,
@@ -134,7 +129,7 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
             ],
           ),
           const SizedBox(height: 4),
-          Text('${p.marca} · ${p.detalle}',
+          Text([p.marca, p.detalle].where((t) => t.isNotEmpty).join(' · '),
               style: const TextStyle(fontSize: 13, color: Color(0xFF6B6890))),
           const SizedBox(height: 18),
           Container(
@@ -146,15 +141,17 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Sobre este corte',
+                const Text('Sobre este producto',
                     style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF1E1E58))),
                 const SizedBox(height: 10),
-                _fila(Icons.category_outlined, 'Categoría', p.categoria),
-                _fila(Icons.star_outline, 'Calificación', p.rating),
-                _fila(Icons.scale_outlined, 'Presentación', p.detalle),
+                _fila(Icons.category_outlined, 'Categoría', p.categoriaTexto),
+                _fila(Icons.inventory_2_outlined, 'Disponibles',
+                    p.agotado ? 'Agotado' : '${p.stock}'),
+                if (p.detalle.isNotEmpty)
+                  _fila(Icons.scale_outlined, 'Presentación', p.detalle),
               ],
             ),
           ),
@@ -196,9 +193,14 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
                 child: SizedBox(
                   height: 48,
                   child: FilledButton.icon(
-                    onPressed: _agregar,
+                    onPressed: p.agotado || _maximo < 1 ? null : _agregar,
                     icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-                    label: Text('Agregar · ${_formato(total)}',
+                    label: Text(
+                        p.agotado
+                            ? 'Agotado'
+                            : _maximo < 1
+                            ? 'Ya está todo en tu carrito'
+                            : 'Agregar · ${formatearPrecio(total)}',
                         style: const TextStyle(fontWeight: FontWeight.bold)),
                     style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFF4B0082),
@@ -236,14 +238,10 @@ class _DetalleProductoScreenState extends State<DetalleProductoScreen> {
   }
 
   Widget _imagen() {
-    final icono = Center(
-        child: Icon(p.icono, size: 90, color: const Color(0xFF928EB9)));
-    final url = p.imagenUrl;
-    if (url == null || url.isEmpty) return icono;
-    return Image.network(
-      url,
-      fit: BoxFit.cover,
-      errorBuilder: (context, error, stack) => icono,
+    return ImagenFlexible(
+      ruta: p.imagen,
+      respaldo: Center(
+          child: Icon(p.icono, size: 90, color: const Color(0xFF928EB9))),
     );
   }
 }
