@@ -3,7 +3,7 @@ import 'package:congelados_esmeralda_movil/screens/catalogo_screen.dart';
 import 'package:congelados_esmeralda_movil/screens/home_screen.dart';
 import 'package:congelados_esmeralda_movil/screens/mis_pedidos_screen.dart';
 import 'package:congelados_esmeralda_movil/services/carrito_service.dart';
-import 'package:congelados_esmeralda_movil/utils/formato.dart';
+import 'package:congelados_esmeralda_movil/models/producto.dart';
 import 'package:congelados_esmeralda_movil/widgets/item_carrito_tile.dart';
 
 class CarritoScreen extends StatelessWidget {
