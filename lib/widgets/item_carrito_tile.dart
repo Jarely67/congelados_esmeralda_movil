@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:congelados_esmeralda_movil/models/item_carrito.dart';
 import 'package:congelados_esmeralda_movil/services/carrito_service.dart';
-import 'package:congelados_esmeralda_movil/utils/formato.dart';
+import 'package:congelados_esmeralda_movil/models/producto.dart';
+import 'package:congelados_esmeralda_movil/widgets/imagen_flexible.dart';
 import 'package:congelados_esmeralda_movil/widgets/selector_cantidad.dart';
 
 /// Renglón del carrito: foto, nombre, precio, cantidad y botón de quitar.
@@ -21,13 +22,7 @@ class ItemCarritoTile extends StatelessWidget {
     final p = item.producto;
     final icono = Center(
         child: Icon(p.icono, size: 32, color: const Color(0xFF928EB9)));
-    final url = p.imagenUrl;
-    if (url == null || url.isEmpty) return icono;
-    return Image.network(
-      url,
-      fit: BoxFit.cover,
-      errorBuilder: (context, error, stack) => icono,
-    );
+    return ImagenFlexible(ruta: p.imagen, respaldo: icono);
   }
 
   @override

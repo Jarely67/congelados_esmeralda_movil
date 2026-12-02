@@ -530,6 +530,19 @@ app.patch('/api/pedidos/:id/cancelar', requiereSesion, manejar('No se pudo cance
   res.json(await pedidoVisible(req.usuario, req.params.id));
 }));
 
+app.delete('/api/pedidos/:id', requiereSesion, manejar('No se pudo eliminar el pedido', async (req, res) => {
+  const pedido = await pedidoVisible(req.usuario, req.params.id);
+  if (!['cancelado', 'entregado'].includes(pedido.estado)) {
+    throw new ErrorPeticion(409, {
+      error: 'Solo puedes eliminar pedidos cancelados o entregados',
+    });
+  }
+  // pedido_productos se borra solo por ON DELETE CASCADE.
+  await pool.query('DELETE FROM pedidos WHERE id = ?', [req.params.id]);
+  console.log(`Pedido CE-${req.params.id} eliminado por ${req.usuario.correo}`);
+  res.json({ ok: true });
+}));
+
 app.patch('/api/pedidos/:id/estado', requiereSesion, manejar('No se pudo cambiar el estado', async (req, res) => {
   if (!esPersonal(req.usuario)) {
     throw new ErrorPeticion(403, { error: 'Solo el personal puede cambiar el estado' });

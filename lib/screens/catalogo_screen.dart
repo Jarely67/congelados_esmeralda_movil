@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:congelados_esmeralda_movil/screens/carrito_screen.dart';
 import 'package:congelados_esmeralda_movil/models/producto.dart';
 import 'package:congelados_esmeralda_movil/screens/detalle_producto_screen.dart';
-import 'package:congelados_esmeralda_movil/screens/home_screen.dart';
-import 'package:congelados_esmeralda_movil/screens/mis_pedidos_screen.dart';
+import 'package:congelados_esmeralda_movil/services/producto_service.dart';
+import 'package:congelados_esmeralda_movil/widgets/barra_navegacion.dart';
+import 'package:congelados_esmeralda_movil/widgets/estado_carga.dart';
 import 'package:congelados_esmeralda_movil/widgets/producto_card.dart';
 
 class CatalogoScreen extends StatefulWidget {
@@ -262,39 +262,6 @@ class _CatalogoScreenState extends State<CatalogoScreen> {
           );
         },
       ),
-    );
-  }
-
-  Widget _barraInferior() {
-    return BottomNavigationBar(
-      type: BottomNavigationBarType.fixed,
-      currentIndex: 1,
-      onTap: (i) {
-        // Inicio
-        if (i == 0) {
-          Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => const HomeScreen()));
-        } else if (i == 2) {
-          Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => const MisPedidosScreen()));
-        } else if (i == 3) {
-          Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => const CarritoScreen()));
-        }
-      },
-      backgroundColor: Colors.white,
-      selectedItemColor: const Color(0xFF4B0082),
-      unselectedItemColor: const Color(0xFF928EB9),
-      selectedFontSize: 11,
-      unselectedFontSize: 11,
-      items: const [
-        BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Inicio'),
-        BottomNavigationBarItem(icon: Icon(Icons.grid_view), label: 'Catálogo'),
-        BottomNavigationBarItem(icon: Icon(Icons.receipt_long), label: 'Pedidos'),
-        BottomNavigationBarItem(
-            icon: Icon(Icons.shopping_bag_outlined), label: 'Carrito'),
-        BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Perfil'),
-      ],
     );
   }
 

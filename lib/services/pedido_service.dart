@@ -69,6 +69,11 @@ class PedidoService {
     return Pedido.fromJson(datos as Map<String, dynamic>);
   }
 
+  /// Borra del historial un pedido cancelado o entregado.
+  static Future<void> eliminarPedido(int id) async {
+    await ApiClient.delete('/api/pedidos/$id');
+  }
+
   static Future<void> _recargarProductos() async {
     try {
       final productos = await ProductoService.obtenerProductos(recargar: true);

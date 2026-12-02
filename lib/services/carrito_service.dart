@@ -20,53 +20,80 @@ class CarritoService extends ChangeNotifier {
   int get totalArticulos =>
       _items.fold(0, (suma, item) => suma + item.cantidad);
 
-  int get subtotal => _items.fold(0, (suma, item) => suma + item.subtotal);
+  double get subtotal =>
+      _items.fold(0.0, (suma, item) => suma + item.subtotal);
 
   /// Por ahora el envío es gratis.
-  int get costoEnvio => 0;
+  double get costoEnvio => 0;
 
-  int get total => subtotal + costoEnvio;
+  double get total => subtotal + costoEnvio;
 
-  ItemCarrito? _buscar(Producto producto) {
+  ItemCarrito? _buscar(int id) {
     for (final item in _items) {
-      if (item.producto.nombre == producto.nombre) return item;
+      if (item.producto.id == id) return item;
     }
     return null;
   }
 
-  /// Agrega unidades. Si el producto ya estaba, suma a lo que había.
-  /// Devuelve la cantidad final de ese producto en el carrito.
-  int agregar(Producto producto, {int cantidad = 1}) {
-    final existente = _buscar(producto);
+  /// Unidades de un producto que hay ahora en el carrito.
+  int cantidadDe(int id) => _buscar(id)?.cantidad ?? 0;
+
+  /// Tope de unidades de un producto: el stock o el máximo por pedido.
+  static int _limite(Producto producto) =>
+      producto.stock < maxPorProducto ? producto.stock : maxPorProducto;
+
+  /// Agrega unidades sin pasar del stock. Si el producto ya estaba, suma a
+  /// lo que había. Devuelve cuántas unidades se agregaron de verdad.
+  int agregar(Producto producto, int cantidad) {
+    final existente = _buscar(producto.id);
+    final actual = existente?.cantidad ?? 0;
+    final nueva = (actual + cantidad).clamp(0, _limite(producto)).toInt();
+    final agregadas = nueva - actual;
+    if (agregadas <= 0) return 0;
+
     if (existente != null) {
-      existente.cantidad =
-          (existente.cantidad + cantidad).clamp(1, maxPorProducto);
-      notifyListeners();
-      return existente.cantidad;
+      existente.cantidad = nueva;
+    } else {
+      _items.add(ItemCarrito(producto: producto, cantidad: nueva));
     }
-    final nuevo = ItemCarrito(
-      producto: producto,
-      cantidad: cantidad.clamp(1, maxPorProducto),
-    );
-    _items.add(nuevo);
     notifyListeners();
-    return nuevo.cantidad;
+    return agregadas;
   }
 
   /// Cambia la cantidad. Con 0 o menos se quita el producto.
   void cambiarCantidad(Producto producto, int cantidad) {
-    final item = _buscar(producto);
+    final item = _buscar(producto.id);
     if (item == null) return;
     if (cantidad <= 0) {
       _items.remove(item);
     } else {
-      item.cantidad = cantidad.clamp(1, maxPorProducto);
+      item.cantidad = cantidad.clamp(1, _limite(item.producto)).toInt();
+    }
+    notifyListeners();
+  }
+
+  /// Pone al día los productos del carrito con los datos recién bajados de la
+  /// API (precio, stock, foto). Quita los que ya no existen o se agotaron y
+  /// baja la cantidad de los que quedaron con menos stock.
+  void actualizarProductos(List<Producto> productos) {
+    final porId = {for (final p in productos) p.id: p};
+    _items.removeWhere((item) {
+      final nuevo = porId[item.producto.id];
+      return nuevo == null || nuevo.stock <= 0;
+    });
+    for (var i = 0; i < _items.length; i++) {
+      final item = _items[i];
+      final nuevo = porId[item.producto.id]!;
+      _items[i] = ItemCarrito(
+        producto: nuevo,
+        cantidad: item.cantidad.clamp(1, _limite(nuevo)).toInt(),
+      );
     }
     notifyListeners();
   }
 
   void quitar(Producto producto) {
-    _items.removeWhere((item) => item.producto.nombre == producto.nombre);
+    _items.removeWhere((item) => item.producto.id == producto.id);
     notifyListeners();
   }
 
