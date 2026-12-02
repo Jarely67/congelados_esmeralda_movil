@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:congelados_esmeralda_movil/screens/splash_screen.dart';
+import 'package:congelados_esmeralda_movil/theme/app_theme.dart';
 
 void main() => runApp(const MyApp());
 
@@ -8,9 +9,11 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
+      title: 'Congelados Esmeralda',
       debugShowCheckedModeBanner: false,
-      home: SplashScreen(),
+      theme: AppTheme.claro,
+      home: const SplashScreen(),
     );
   }
 }

@@ -79,9 +79,46 @@ class _SeguimientoPedidoScreenState extends State<SeguimientoPedidoScreen> {
     }
   }
 
+  Future<void> _eliminar() async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('¿Eliminar el pedido #${_pedido.folio}?'),
+        content: const Text(
+            'Se borrará de tu historial y no se podrá recuperar.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('No'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: _rojo),
+            child: const Text('Sí, eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmar != true || !mounted) return;
+
+    setState(() => _cancelando = true);
+    try {
+      await PedidoService.eliminarPedido(_pedido.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Pedido #${_pedido.folio} eliminado')));
+      Navigator.of(context).pop();
+    } catch (e) {
+      _avisar(e);
+      if (mounted) setState(() => _cancelando = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = _pedido;
+    final puedeEliminar = p.estado == EstadoPedido.cancelado ||
+        p.estado == EstadoPedido.entregado;
     return Scaffold(
       backgroundColor: const Color(0xFFF4F6FB),
       appBar: AppBar(
@@ -212,7 +249,34 @@ class _SeguimientoPedidoScreenState extends State<SeguimientoPedidoScreen> {
                 ),
               ),
             )
-          : null,
+          : puedeEliminar
+              ? SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: SizedBox(
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: _cancelando ? null : _eliminar,
+                        icon: _cancelando
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2, color: _rojo))
+                            : const Icon(Icons.delete_outline),
+                        label: const Text('Eliminar del historial',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _rojo,
+                          side: const BorderSide(color: _rojo),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              : null,
     );
   }
 

@@ -34,6 +34,9 @@ class ApiClient {
   static Future<dynamic> patch(String ruta, [Object? cuerpo]) => _enviar(() =>
       http.patch(_uri(ruta), headers: _encabezados, body: jsonEncode(cuerpo ?? {})));
 
+  static Future<dynamic> delete(String ruta) =>
+      _enviar(() => http.delete(_uri(ruta), headers: _encabezados));
+
   static Uri _uri(String ruta, [Map<String, String>? consulta]) {
     final uri = Uri.parse('${ApiConfig.baseUrl}$ruta');
     return consulta == null ? uri : uri.replace(queryParameters: consulta);
