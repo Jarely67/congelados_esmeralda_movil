@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:congelados_esmeralda_movil/screens/catalogo_screen.dart';
+import 'package:congelados_esmeralda_movil/screens/confirmar_pedido_screen.dart';
 import 'package:congelados_esmeralda_movil/screens/home_screen.dart';
 import 'package:congelados_esmeralda_movil/screens/mis_pedidos_screen.dart';
 import 'package:congelados_esmeralda_movil/services/carrito_service.dart';
@@ -80,10 +81,8 @@ class CarritoScreen extends StatelessWidget {
   }
 
   void _continuar(BuildContext context) {
-    // TODO: abrir ConfirmarPedidoScreen cuando esté lista.
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Confirmar pedido (próximamente)')),
-    );
+    Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ConfirmarPedidoScreen()));
   }
 
   Widget _vacio(BuildContext context) {
